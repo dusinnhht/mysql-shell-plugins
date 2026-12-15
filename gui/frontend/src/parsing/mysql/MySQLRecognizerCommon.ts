@@ -141,7 +141,17 @@ export const numberToVersion = (version: number): MySQLVersion => {
                     }
                 }
             }
+
+            default: {
+                // Newer servers, but also MariaDB, which reports 10.x and higher. Use the most recent keywords.
+                return MySQLVersion.MySQL95;
+            }
         }
+    }
+
+    // Older servers use the oldest keywords available. Without a version (0) no keyword is known.
+    if (major >= 5) {
+        return MySQLVersion.MySQL80;
     }
 
     return MySQLVersion.Unknown;

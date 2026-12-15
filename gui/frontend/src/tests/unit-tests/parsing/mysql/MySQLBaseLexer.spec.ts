@@ -27,9 +27,9 @@ import { CharStream } from "antlr4ng";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { MySQLMRSLexer } from "../../../../parsing/mysql/generated/MySQLMRSLexer.js";
-import { SqlMode } from "../../../../parsing/mysql/MySQLRecognizerCommon.js";
+import { SqlMode, numberToVersion } from "../../../../parsing/mysql/MySQLRecognizerCommon.js";
 import { QueryType } from "../../../../parsing/parser-common.js";
-import { keywordsLoaded } from "../../../../parsing/mysql/mysql-keywords.js";
+import { MySQLVersion, keywordsLoaded } from "../../../../parsing/mysql/mysql-keywords.js";
 
 describe("MySQLBaseLexer Tests", (): void => {
     // Note: do not create a base lexer as such (which is abstract) but instead use the MySQLMRSLexer (for which
@@ -175,6 +175,23 @@ describe("MySQLBaseLexer Tests", (): void => {
         expect(lexer.keywordFromText("div")).toBe(MySQLMRSLexer.DIV_SYMBOL);
 
         expect(lexer.keywordFromText("a * b")).toBe(-2);
+    });
+
+    it("Keywords for servers outside of the known MySQL versions", () => {
+        expect(numberToVersion(0)).toBe(MySQLVersion.Unknown);
+        expect(numberToVersion(50744)).toBe(MySQLVersion.MySQL80);
+        expect(numberToVersion(80041)).toBe(MySQLVersion.MySQL80);
+        expect(numberToVersion(100339)).toBe(MySQLVersion.MySQL95); // MariaDB 10.3.39
+        expect(numberToVersion(110810)).toBe(MySQLVersion.MySQL95); // MariaDB 11.8.10
+
+        for (const version of [50744, 101109, 110810]) {
+            const lexer = new MySQLMRSLexer(stream);
+            lexer.serverVersion = version;
+
+            expect(lexer.keywordFromText("selEct")).toBe(MySQLMRSLexer.SELECT_SYMBOL);
+            expect(lexer.keywordFromText("update")).toBe(MySQLMRSLexer.UPDATE_SYMBOL);
+            expect(lexer.isIdentifier(MySQLMRSLexer.SELECT_SYMBOL)).toBeFalsy(); // Reserved keyword.
+        }
     });
 
     it("Query Type Tests", () => {
