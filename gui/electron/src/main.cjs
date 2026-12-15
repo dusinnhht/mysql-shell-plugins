@@ -1901,12 +1901,9 @@ const createMenu = () => {
     const runMenu = {
         label: "Run",
         submenu: [
-            createDesktopCommandMenuItem("run.execute", "Run", {
-                accelerator: "CmdOrCtrl+Enter",
-            }),
-            createDesktopCommandMenuItem("run.executeCurrent", "Run Current Statement", {
-                accelerator: "Shift+CmdOrCtrl+Enter",
-            }),
+            // The shortcuts of these two depend on the active document type and are provided by the frontend.
+            createDesktopCommandMenuItem("run.execute", "Run"),
+            createDesktopCommandMenuItem("run.executeCurrent", "Run Current Statement"),
             createDesktopCommandMenuItem("run.executeAsText", "Run (Results as Text)", {
                 accelerator: "Alt+Enter",
             }),

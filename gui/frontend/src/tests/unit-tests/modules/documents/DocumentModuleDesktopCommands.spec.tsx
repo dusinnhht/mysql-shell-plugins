@@ -2641,10 +2641,10 @@ describe("Document module desktop commands", () => {
             x: undefined,
             y: undefined,
             items: expect.arrayContaining([
-                expect.objectContaining({ label: "Run Script", accelerator: "CmdOrCtrl+Enter" }),
+                expect.objectContaining({ label: "Run Script", accelerator: "Shift+CmdOrCtrl+Enter" }),
                 expect.objectContaining({
                     label: "Run Current Statement",
-                    accelerator: "Shift+CmdOrCtrl+Enter",
+                    accelerator: "CmdOrCtrl+Enter",
                 }),
                 expect.objectContaining({ label: "Run (Results as Text)", accelerator: "Alt+Enter" }),
                 expect.objectContaining({ label: "Explain" }),

@@ -903,10 +903,16 @@ export class CodeEditor extends ComponentBase<ICodeEditorProperties> {
         }
 
         const mixedLanguage = language === "msg";
+
+        // Scripts use the same shortcuts as MySQL Workbench 8.0: Ctrl/Cmd+Enter runs the current statement and
+        // Ctrl/Cmd+Shift+Enter runs the selection or the entire script. Block based editors run the block instead.
+        const primaryRunKey = KeyMod.CtrlCmd | KeyCode.Enter;
+        const secondaryRunKey = KeyMod.Shift | KeyMod.CtrlCmd | KeyCode.Enter;
+
         this.disposables.push(editor.addAction({
             id: "executeCurrentAndAdvance",
             label: mixedLanguage ? "Execute Block and Advance" : "Execute Script",
-            keybindings: [KeyMod.CtrlCmd | KeyCode.Enter],
+            keybindings: [mixedLanguage ? primaryRunKey : secondaryRunKey],
             contextMenuGroupId: "2_execution",
             contextMenuOrder: 1,
             precondition,
@@ -930,12 +936,14 @@ export class CodeEditor extends ComponentBase<ICodeEditorProperties> {
         this.disposables.push(editor.addAction({
             id: "executeCurrentStatement",
             label: "Execute Current Statement",
-            keybindings: [KeyMod.Shift | KeyMod.CtrlCmd | KeyCode.Enter],
+            keybindings: [mixedLanguage ? secondaryRunKey : primaryRunKey],
             contextMenuGroupId: "2_execution",
             contextMenuOrder: 3,
             precondition,
             run: () => {
-                this.doExecuteContext({ atCaret: true });
+                // Only SQL can be split into statements. Run scripts in other languages as a whole.
+                const context = this.model?.executionContexts?.contextAt(this.currentBlockIndex);
+                this.doExecuteContext({ atCaret: mixedLanguage || context?.isSQLLike !== false });
             },
         }));
 

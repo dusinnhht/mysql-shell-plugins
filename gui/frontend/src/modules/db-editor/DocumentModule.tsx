@@ -149,11 +149,24 @@ const CommunicationDebugger = lazy(async () => {
     return import("../../components/CommunicationDebugger/CommunicationDebugger.js");
 });
 
-const desktopRunAccelerators = {
-    execute: "CmdOrCtrl+Enter",
-    executeCurrent: "Shift+CmdOrCtrl+Enter",
-    executeAsText: "Alt+Enter",
-} as const;
+/**
+ * Returns the shortcuts for the run commands. They must match the key bindings in the code editor, where scripts use
+ * the MySQL Workbench 8.0 shortcuts, while notebooks run the current block with the primary shortcut.
+ *
+ * @param isNotebook True if the active document is a notebook.
+ *
+ * @returns The accelerators for the run commands.
+ */
+const getDesktopRunAccelerators = (isNotebook: boolean) => {
+    const primary = "CmdOrCtrl+Enter";
+    const secondary = "Shift+CmdOrCtrl+Enter";
+
+    return {
+        execute: isNotebook ? primary : secondary,
+        executeCurrent: isNotebook ? secondary : primary,
+        executeAsText: "Alt+Enter",
+    };
+};
 
 /**
  * Details generated while adding a new connection workspace. These are used in the render method to fill the
@@ -2149,6 +2162,7 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
         const activeConnectionDetails = activeWorkspace.connectionWorkspace?.connection.details ?? activeConnectionPage?.details;
         const activeType = executionContext?.activeType;
         const area = activeType === "notebook" ? "block" : "script";
+        const runAccelerators = getDesktopRunAccelerators(activeType === "notebook");
         const canExecuteSubparts = desktopRunState?.canExecuteSubparts ?? false;
         const selectionText = canExecuteSubparts ? "the selection or " : "";
         const activeConnectionDbType = activeConnectionDetails?.dbType ?? DBType.MySQL;
@@ -2226,7 +2240,7 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
                                     <MenuItem
                                         id="desktopTitlebarRunExecuteItem"
                                         command={{ title: "Run Script", command: "run.execute" }}
-                                        accelerator={desktopRunAccelerators.execute}
+                                        accelerator={runAccelerators.execute}
                                         title="Execute the selected script"
                                         icon={Assets.toolbar.executeIcon}
                                         disabled={!desktopRunState.canExecute}
@@ -2236,7 +2250,7 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
                                     <MenuItem
                                         id="desktopTitlebarRunExecuteCurrentItem"
                                         command={{ title: "Run Current Statement", command: "run.executeCurrent" }}
-                                        accelerator={desktopRunAccelerators.executeCurrent}
+                                        accelerator={runAccelerators.executeCurrent}
                                         title="Execute the statement at the caret position"
                                         icon={Assets.toolbar.executeCaretIcon}
                                         disabled={!desktopRunState.canExecute}
@@ -2246,7 +2260,7 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
                                     <MenuItem
                                         id="desktopTitlebarRunExecuteAsTextItem"
                                         command={{ title: "Run (Results as Text)", command: "run.executeAsText" }}
-                                        accelerator={desktopRunAccelerators.executeAsText}
+                                        accelerator={runAccelerators.executeAsText}
                                         title={`Execute the ${area} and print the result as text`}
                                         icon={Assets.toolbar.executePrintTextIcon}
                                         disabled={!desktopRunState.canExecute}
@@ -6088,6 +6102,7 @@ EXAMPLES
         const canUseEditorViewCommands = activeDesktopDocumentType !== undefined && !isOfflineWorkspace;
         const activeDesktopExecutionContext = this.getActiveDesktopExecutionContext();
         const desktopRunState = activeDesktopExecutionContext?.desktopRunState;
+        const runAccelerators = getDesktopRunAccelerators(activeDesktopExecutionContext?.activeType === "notebook");
         const canRecallPreviousCommand = activeDesktopDocumentType === "notebook"
             && (selectedConnectionWorkspaceRef?.canNavigateHistory(true) ?? false);
         const canRecallNextCommand = activeDesktopDocumentType === "notebook"
@@ -6222,21 +6237,21 @@ EXAMPLES
             id: "run.execute",
             label: "Execute",
             enabled: !isOfflineWorkspace && (desktopRunState?.canExecute ?? false),
-            accelerator: desktopRunAccelerators.execute,
+            accelerator: runAccelerators.execute,
         }, {
             id: "run.executeCurrent",
             label: "Execute One",
             enabled: !isOfflineWorkspace
                 && (desktopRunState?.canExecute ?? false)
                 && (desktopRunState?.canExecuteSubparts ?? false),
-            accelerator: desktopRunAccelerators.executeCurrent,
+            accelerator: runAccelerators.executeCurrent,
         }, {
             id: "run.executeAsText",
             label: "Execute with Results as Text",
             enabled: !isOfflineWorkspace
                 && (desktopRunState?.canExecute ?? false)
                 && (desktopRunState?.canExecuteSubparts ?? false),
-            accelerator: desktopRunAccelerators.executeAsText,
+            accelerator: runAccelerators.executeAsText,
         }, {
             id: "run.explain",
             label: "Explain",
