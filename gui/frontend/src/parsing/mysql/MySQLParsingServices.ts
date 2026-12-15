@@ -292,7 +292,8 @@ export class MySQLParsingServices {
 
             let variablePending = false;
             const version = numberToVersion(serverVersion);
-            for (const token of tokens) {
+            for (let index = 0; index < tokens.length; ++index) {
+                const token = tokens[index];
                 switch (token.type) {
                     case MySQLMRSLexer.WHITESPACE:
                     case MySQLMRSLexer.EOF: {
@@ -300,7 +301,8 @@ export class MySQLParsingServices {
                     }
 
                     default: {
-                        let type = await this.lexerTypeToScope(token, version);
+                        let type = await this.lexerTypeToScope(token, version, this.isFollowedByParenthesis(tokens,
+                            index));
 
                         // System variables appear as two tokens, the first one being the @@ sign.
                         // Make both of them appear as variable.predefined.
@@ -1087,14 +1089,35 @@ export class MySQLParsingServices {
     }
 
     /**
+     * Determines if the token at the given index is followed by an opening parenthesis, ignoring whitespaces.
+     *
+     * @param tokens The tokens of a statement.
+     * @param index The index of the token to check.
+     *
+     * @returns True if the next token, which is not a whitespace, is an opening parenthesis.
+     */
+    private isFollowedByParenthesis(tokens: Token[], index: number): boolean {
+        while (++index < tokens.length) {
+            if (tokens[index].type !== MySQLMRSLexer.WHITESPACE) {
+                return tokens[index].type === MySQLMRSLexer.OPEN_PAR_SYMBOL;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Converts the lexer token type to a scope name.
      *
      * @param token The token to convert.
      * @param serverVersion The version of MySQL to use for checking.
+     * @param isCall True if the token is followed by an opening parenthesis. A name of a system function is only
+     *               highlighted as function if called, because some are also keywords (like INSERT) or common
+     *               identifiers (like COUNT).
      *
      * @returns The scope name.
      */
-    private async lexerTypeToScope(token: Token, serverVersion: MySQLVersion): Promise<string> {
+    private async lexerTypeToScope(token: Token, serverVersion: MySQLVersion, isCall: boolean): Promise<string> {
         switch (token.type) {
             case MySQLMRSLexer.AT_TEXT_SUFFIX: {
                 return "variable.language";
@@ -1150,7 +1173,11 @@ export class MySQLParsingServices {
                         if (info) {
                             switch (info.kind) {
                                 case SymbolKind.SystemFunction: {
-                                    return "support.function";
+                                    if (isCall) {
+                                        return "support.function";
+                                    }
+
+                                    break;
                                 }
 
                                 case SymbolKind.SystemVariable: {
@@ -1171,7 +1198,11 @@ export class MySQLParsingServices {
                         if (info) {
                             switch (info.kind) {
                                 case SymbolKind.SystemFunction: {
-                                    return "support.function";
+                                    if (isCall) {
+                                        return "support.function";
+                                    }
+
+                                    break;
                                 }
 
                                 case SymbolKind.SystemVariable: {

@@ -90,6 +90,22 @@ describe("MySQL Parsing Services Tests", () => {
         await MySQLParsingServices.loaded;
     });
 
+    it("Highlights names of system functions only if they are called", async () => {
+        const text = "insert into t select insert('abc', 1, 1, 'x'), count (*), count, now() from t";
+        const tokens = await services.tokenize([{ index: 0, text, offset: 0, line: 1, column: 0 }], 80400, "");
+        const typeOf = (start: number): string | undefined => {
+            return tokens.find((token) => {
+                return token.offset === start;
+            })?.type;
+        };
+
+        expect(typeOf(0)).toBe("keyword"); // insert into
+        expect(typeOf(text.indexOf("insert("))).toBe("support.function");
+        expect(typeOf(text.indexOf("count ("))).toBe("support.function");
+        expect(typeOf(text.indexOf("count,"))).toBe("identifier");
+        expect(typeOf(text.indexOf("now("))).toBe("support.function");
+    });
+
     it("Statement splitter test", () => {
         const data = fs.readFileSync("./data/sakila-db/sakila-data.sql", { encoding: "utf-8" });
         expect(data.length).toBe(3231413);
