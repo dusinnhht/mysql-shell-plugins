@@ -670,6 +670,7 @@ Use DB Notebooks to explore MySQL data with executable SQL, JavaScript, and Type
                         document = <ScriptEditor
                             id={savedState.activeEntry}
                             ref={this.scriptRef}
+                            backend={connection.backend}
                             extraLibs={extraLibs}
                             savedState={savedState}
                             connectionId={connection.details.id}

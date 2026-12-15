@@ -32,7 +32,7 @@ import { MessageType } from "../../../app-logic/general-types.js";
 import { registerUiLayer } from "../../../app-logic/UILayer.js";
 import { ICodeEditorModel } from "../../../components/ui/CodeEditor/CodeEditor.js";
 import { CodeEditorMode, Monaco } from "../../../components/ui/CodeEditor/index.js";
-import type { ISavedEditorState } from "../../../modules/db-editor/ConnectionWorkspace.js";
+import { ConnectionWorkspace, type ISavedEditorState } from "../../../modules/db-editor/ConnectionWorkspace.js";
 import { ScriptEditor } from "../../../modules/db-editor/ScriptEditor.js";
 import { ExecutionContexts } from "../../../script-execution/ExecutionContexts.js";
 import { requisitions } from "../../../supplement/Requisitions.js";
@@ -119,6 +119,58 @@ describe("Script editor tests", (): void => {
 
         expect(container.querySelector("#documentToolbar")).toBeFalsy();
         expect(container).toMatchSnapshot();
+
+        unmount();
+    });
+
+    it("toggles auto-commit on the connection of the workspace", async () => {
+        const savedState: ISavedEditorState = {
+            documentStates: [{
+                document: scriptDocumentMock,
+                currentVersion: 1,
+                state: { viewState: null, model, options: {} },
+            }],
+            activeEntry: scriptDocumentMock.id,
+            heatWaveEnabled: false,
+            mleEnabled: false,
+            isCloudInstance: false,
+        };
+
+        let autoCommit = true;
+        const setAutoCommit = vi.fn((state: boolean) => {
+            autoCommit = state;
+
+            return Promise.resolve();
+        });
+        const connection = {
+            details: { id: 1, caption: "Test", dbType: "MySQL", options: {} },
+            currentSchema: "",
+            isOffline: false,
+            backend: {
+                setAutoCommit,
+                getAutoCommit: () => {
+                    return Promise.resolve(autoCommit);
+                },
+            },
+        };
+
+        const { unmount } = render(
+            <ConnectionWorkspace
+                {...{
+                    savedState,
+                    connection,
+                    toolbarItems: { navigation: [], execution: [], editor: [], auxiliary: [] },
+                    extraLibs: [],
+                } as unknown as ConnectionWorkspace["props"]}
+            />,
+        );
+
+        await requisitions.execute("editorToggleAutoCommit", undefined);
+        expect(setAutoCommit).toHaveBeenLastCalledWith(false);
+
+        await requisitions.execute("editorToggleAutoCommit", undefined);
+        expect(setAutoCommit).toHaveBeenLastCalledWith(true);
+        expect(setAutoCommit).toHaveBeenCalledTimes(2);
 
         unmount();
     });
