@@ -188,6 +188,36 @@ describe("TableEditorDialog", () => {
         expect(await result).toBe("t");
     });
 
+    it("Offers all data types, independent of the current one", async () => {
+        // Not implemented in JSDOM.
+        Element.prototype.scrollIntoView = vi.fn();
+
+        const { backend } = createBackend([tableSql]);
+        const { unmount } = await open(backend, "t");
+        cleanup = unmount;
+
+        const input = "tr:nth-child(2) .type input";
+        await type(input, "varchar(30)");
+        await click("tr:nth-child(2) .type .arrow");
+        await waitFor(() => {
+            expect(document.querySelectorAll(".dataTypeList .dropdownItem").length).toBeGreaterThan(20);
+        });
+        expect(get(".dataTypeList .selected").textContent).toBe("VARCHAR(45)");
+
+        await act(() => {
+            fireEvent.keyDown(get(input), { key: "ArrowDown" });
+        });
+        await act(() => {
+            fireEvent.keyDown(get(input), { key: "Enter" });
+        });
+        expect(get<HTMLInputElement>(input).value).toBe("VARCHAR(255)");
+        expect(document.querySelector(".dataTypeList")).toBeNull();
+
+        await click("tr:nth-child(2) .type .arrow");
+        await click(".dataTypeList .dropdownItem:first-child");
+        expect(get<HTMLInputElement>(input).value).toBe("INT");
+    });
+
     it("Creates a table with an index", async () => {
         const { statements, backend } = createBackend([]);
         const { result, unmount } = await open(backend);

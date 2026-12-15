@@ -142,3 +142,41 @@
     overflow: auto;
     user-select: text;
 }
+
+.msg .tableEditor .dataTypeInput {
+    position: relative;
+}
+
+.msg .tableEditor .dataTypeInput .input {
+    padding-right: 22px;
+}
+
+.msg .tableEditor .dataTypeInput .arrow {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 22px;
+    cursor: pointer;
+}
+
+.msg .tableEditor .dataTypeInput .arrow::after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    top: calc(50% - 5px);
+    width: 5px;
+    height: 5px;
+    border-right: 1px solid var(--dropdown-foreground);
+    border-bottom: 1px solid var(--dropdown-foreground);
+    transform: rotate(45deg);
+}
+
+.msg.popup.dataTypeList {
+    min-width: 200px;
+    border-color: var(--dropdown-border);
+}
+
+.msg.popup.dataTypeList > .dropdownItem {
+    flex: 0 0 auto;
+}

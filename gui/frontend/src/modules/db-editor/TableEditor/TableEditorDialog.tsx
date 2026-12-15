@@ -38,6 +38,7 @@ import { Label } from "../../../components/ui/Label/Label.js";
 import type { ShellInterfaceSqlEditor } from "../../../supplement/ShellInterface/ShellInterfaceSqlEditor.js";
 import { requisitions } from "../../../supplement/Requisitions.js";
 import { convertErrorToString } from "../../../utilities/helpers.js";
+import { DataTypeInput } from "./DataTypeInput.js";
 import {
     alterTableToSql, createColumn, createTableObjectId, createTableToSql, parseCreateTable, quoteName, removeColumn,
     togglePrimaryKey, validateTable, type ISqlGenerationOptions, type ITableColumn, type ITableDefinition,
@@ -59,13 +60,6 @@ interface ITableEditorDialogState {
 
 /** Seconds to wait for other sessions that use the table. The server default is one day or even a year. */
 const lockWaitTimeout = 10;
-
-const columnTypes = [
-    "INT", "INT UNSIGNED", "BIGINT", "BIGINT UNSIGNED", "SMALLINT", "TINYINT", "TINYINT(1)", "DECIMAL(10,2)", "FLOAT",
-    "DOUBLE", "BIT(1)", "VARCHAR(45)", "VARCHAR(255)", "CHAR(10)", "TEXT", "MEDIUMTEXT", "LONGTEXT", "DATE", "DATETIME",
-    "TIMESTAMP", "TIME", "YEAR", "JSON", "ENUM('a','b')", "SET('a','b')", "BINARY(16)", "VARBINARY(255)", "BLOB",
-    "MEDIUMBLOB", "LONGBLOB", "POINT", "GEOMETRY",
-];
 
 const indexKinds: TableIndexKind[] = ["INDEX", "UNIQUE", "FULLTEXT", "SPATIAL"];
 
@@ -364,11 +358,6 @@ export class TableEditorDialog extends Component<{}, ITableEditorDialogState> {
                             })}
                         </tbody>
                     </table>
-                    <datalist id="tableEditorTypes">
-                        {columnTypes.map((type) => {
-                            return <option key={type} value={type} />;
-                        })}
-                    </datalist>
                 </div>
                 <div className="buttons">
                     <Button id="tableEditorAddColumn" caption="Add Column" onClick={this.addColumn} />
@@ -404,14 +393,13 @@ export class TableEditorDialog extends Component<{}, ITableEditorDialogState> {
         const { selectedColumn } = this.state;
 
         const isGenerated = column.expression.trim().length > 0;
-        const textCell = (key: "name" | "type" | "defaultValue" | "comment", disabled = false): ComponentChild => {
+        const textCell = (key: "name" | "defaultValue" | "comment", disabled = false): ComponentChild => {
             return (
                 <td className={key}>
                     <Input
                         value={column[key]}
                         disabled={disabled}
                         spellCheck={false}
-                        list={key === "type" ? "tableEditorTypes" : undefined}
                         aria-label={key}
                         onChange={(_e, props) => {
                             this.updateColumn(column.id, { [key]: props.value });
@@ -447,7 +435,14 @@ export class TableEditorDialog extends Component<{}, ITableEditorDialogState> {
                 }}
             >
                 {textCell("name")}
-                {textCell("type")}
+                <td className="type">
+                    <DataTypeInput
+                        value={column.type}
+                        onChange={(type) => {
+                            this.updateColumn(column.id, { type });
+                        }}
+                    />
+                </td>
                 {checkCell("primaryKey", isKey, false, () => {
                     this.setState(({ table }) => {
                         return { table: togglePrimaryKey(table, column.id), messages: [] };
