@@ -26,7 +26,7 @@
 import type { IMarkdownString, IPosition, IRange } from "monaco-editor/esm/vs/editor/editor.api.js";
 
 import type { StoreType } from "../app-logic/ApplicationDB.js";
-import { Monaco } from "../components/ui/CodeEditor/index.js";
+import { Monaco, Range } from "../components/ui/CodeEditor/index.js";
 import { IDiagnosticEntry, IStatement, IStatementSpan, StatementFinishState } from "../parsing/parser-common.js";
 import { requisitions } from "../supplement/Requisitions.js";
 import { Semaphore } from "../supplement/Semaphore.js";
@@ -357,6 +357,16 @@ export class SQLExecutionContext extends ExecutionContext {
                 }
                 if (details.span.start >= endOffset) {
                     break;
+                }
+
+                // The span includes whitespaces before the statement. Skip the statement if only those are selected,
+                // for example when entire lines are selected and the selection ends at the start of the next line.
+                const spanStart = Math.max(details.span.start, startOffset);
+                const spanEnd = Math.min(details.span.start + details.span.length, endOffset);
+                if (model.getValueInRange(Range.fromPositions(
+                    model.getPositionAt(spanStart), model.getPositionAt(spanEnd),
+                )).trim().length === 0) {
+                    continue;
                 }
                 indices.push(index);
             }
