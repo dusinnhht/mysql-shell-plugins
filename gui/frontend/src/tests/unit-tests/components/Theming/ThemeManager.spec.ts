@@ -54,6 +54,12 @@ describe("ThemeManager tests", () => {
     it("Create instance and init", () => {
 
         expect(themeManager.activeTheme).toBe("Auto");
+
+        // The automatic theme uses one of the modern themes, which the code editor needs to know when it starts.
+        const autoTheme = themeManager.activeThemeValues?.name;
+        expect(["Light Modern", "Dark Modern"]).toContain(autoTheme);
+        expect(themeManager.activeThemeType).toBe(autoTheme === "Light Modern" ? "light" : "dark");
+
         themeManager.activeTheme = "Light Modern";
         expect(themeManager.activeTheme).toBe("Light Modern");
 

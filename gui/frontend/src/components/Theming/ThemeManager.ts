@@ -186,27 +186,20 @@ export class ThemeManager {
      * @returns The theme values as an object, which corresponds to the entries in `colorDescriptions`.
      */
     public get activeThemeValues(): IThemeObject | undefined {
-        if (this.currentTheme === "Auto") {
-            let actualTheme = "";
-            if (window.matchMedia("(prefers-color-scheme: light)").matches) {
-                actualTheme = "Light Modern";
-            } else {
-                actualTheme = "Dark Modern";
-            }
-
-            return this.themeDefinitions.get(actualTheme)?.json;
-        }
-
-        return this.themeDefinitions.get(this.currentTheme)?.json;
+        return this.themeDefinitions.get(this.resolvedThemeName)?.json;
     }
 
     public get activeThemeType(): ThemeType | undefined {
-        const definitions = this.themeDefinitions.get(this.currentTheme);
-        if (definitions) {
-            return definitions.type;
+        return this.themeDefinitions.get(this.resolvedThemeName)?.type;
+    }
+
+    /** @returns The name of the theme in use, which is the theme that follows the OS for the "Auto" theme. */
+    private get resolvedThemeName(): string {
+        if (this.currentTheme === "Auto") {
+            return window.matchMedia("(prefers-color-scheme: light)").matches ? "Light Modern" : "Dark Modern";
         }
 
-        return undefined;
+        return this.currentTheme;
     }
 
     public get installedThemes(): string[] {
