@@ -151,4 +151,7 @@ export interface ISideBarCommandResult {
 
     /** For MRS related commands: indicates the MRS schema that was modified. */
     mrsSchemaId?: string;
+
+    /** Indicates that the object has a new name. */
+    renamed?: boolean;
 }

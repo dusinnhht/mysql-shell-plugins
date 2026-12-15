@@ -48,6 +48,9 @@ export interface IInputProperties extends IComponentProperties {
     spellCheck?: boolean;
     readOnly?: boolean;
 
+    /** The id of a datalist element with suggestions. */
+    list?: string;
+
     innerRef?: preact.RefObject<HTMLElement>;
 
     onChange?: (e: InputEvent, props: IInputChangeProperties) => void;

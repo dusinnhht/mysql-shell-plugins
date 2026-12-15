@@ -35,7 +35,8 @@ interface RoutineStatementHandler {
 }
 
 const createHandler = (): RoutineStatementHandler => {
-    const handler = new SidebarCommandHandler({} as never, createRef(), createRef(), createRef());
+    const handler = new SidebarCommandHandler({} as never, createRef(), createRef(), createRef(),
+        createRef());
 
     return handler as unknown as RoutineStatementHandler;
 };

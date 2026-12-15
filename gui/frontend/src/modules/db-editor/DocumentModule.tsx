@@ -130,6 +130,7 @@ import { ShellInterfaceShellSession } from "../../supplement/ShellInterface/Shel
 import { ConnectionProcessor } from "../common/ConnectionProcessor.js";
 import { ShellPromptHandler } from "../common/ShellPromptHandler.js";
 import { JdvHub } from "../jdv/JdvHub.js";
+import { TableEditorDialog } from "./TableEditor/TableEditorDialog.js";
 import type { IShellEditorModel } from "../shell/index.js";
 import { ShellTab, type IShellTabPersistentState } from "../shell/ShellTab.js";
 import { ConnectionDataModelListener } from "./ConnectionDataModelListener.js";
@@ -341,6 +342,7 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
     private workspaceSelectorRef = createRef<Dropdown>();
     private mrsHubRef = createRef<MrsHub>();
     private jdvHubRef = createRef<JdvHub>();
+    private tableEditorRef = createRef<TableEditorDialog>();
     private currentConnectionWorkspaceRef = createRef<ConnectionWorkspace>();
     private sideBarRef = createRef<DocumentSideBar>();
     private connectionWorkspaceRefs = new Map<string, ConnectionWorkspace>();
@@ -387,7 +389,8 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
         });
 
         this.sidebarCommandHandler = new SidebarCommandHandler(
-            this.connectionsDataModel, this.mrsHubRef, this.createLibraryDialogRef, this.jdvHubRef);
+            this.connectionsDataModel, this.mrsHubRef, this.createLibraryDialogRef, this.jdvHubRef,
+            this.tableEditorRef);
         this.desktopCommandProvider = {
             getCommands: this.getDesktopCommandState,
             execute: this.executeDesktopCommand,
@@ -1819,6 +1822,7 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
             <CreateLibraryDialog ref={this.createLibraryDialogRef} />
             <PasswordChangeDialog id="resetPasswordDialog" ref={this.resetPasswordDialogRef} />
             <JdvHub ref={this.jdvHubRef} />
+            <TableEditorDialog ref={this.tableEditorRef} />
         </>;
 
         let content: ComponentChild = <>

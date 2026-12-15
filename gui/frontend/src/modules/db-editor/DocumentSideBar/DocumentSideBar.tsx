@@ -278,6 +278,7 @@ export class DocumentSideBar extends ComponentBase<IDocumentSideBarProperties, I
         [CdmEntityType.StoredProcedure, createRef<Menu>()],
         [CdmEntityType.StoredFunction, createRef<Menu>()],
         [CdmEntityType.Library, createRef<Menu>()],
+        [CdmEntityType.Table, createRef<Menu>()],
     ]);
 
     private odmTypeToMenuRefMap = new Map<OdmEntityType, RefObject<Menu>>([
@@ -1728,6 +1729,16 @@ export class DocumentSideBar extends ComponentBase<IDocumentSideBarProperties, I
                 </Menu >
 
                 <Menu
+                    id="tableGroupContextMenu"
+                    ref={this.cmdSchemaSubTypeToMenuRefMap.get(CdmEntityType.Table)}
+                    placement={ComponentPlacement.BottomLeft}
+                    onItemClick={this.handleConnectionTreeContextMenuItemClick}
+                    isItemDisabled={this.isDocumentMenuItemDisabled}
+                >
+                    <MenuItem command={{ title: "Create Table...", command: "msg.createTable" }} />
+                </Menu >
+
+                <Menu
                     id="tableContextMenu"
                     ref={this.cdmTypeToMenuRefMap.get(CdmEntityType.Table)}
                     placement={ComponentPlacement.BottomLeft}
@@ -1752,6 +1763,7 @@ export class DocumentSideBar extends ComponentBase<IDocumentSideBarProperties, I
                     }
                     <MenuItem command={{ title: "Create a JSON Duality View...", command: "msg.createJdv" }} />
                     <MenuItem command={{ title: "-", command: "" }} disabled />
+                    <MenuItem command={{ title: "Alter Table...", command: "msg.alterTable" }} />
                     <MenuItem command={{ title: "Drop Table...", command: "msg.dropDbEntity" }} />
                 </Menu >
 
@@ -3608,6 +3620,11 @@ export class DocumentSideBar extends ComponentBase<IDocumentSideBarProperties, I
                     return (!entry.dataModelEntry.connection.details.version)
                         || (entry.dataModelEntry.connection.details.version < 90400);
                 }
+            } else if (props.command.command === "msg.createTable" || props.command.command === "msg.alterTable") {
+                const { dataModelEntry } = payload as IConnectionTreeItem;
+                if (dataModelEntry.type === CdmEntityType.SchemaGroup || dataModelEntry.type === CdmEntityType.Table) {
+                    return dataModelEntry.connection.details.dbType !== DBType.MySQL;
+                }
             }
         }
 
@@ -3728,6 +3745,28 @@ export class DocumentSideBar extends ComponentBase<IDocumentSideBarProperties, I
                 case "msg.createLibraryFrom": {
                     void onConnectionTreeCommand(command, data.dataModelEntry).then((result) => {
                         if (result.success) {
+                            void this.refreshConnectionTreeEntryChildren(data.dataModelEntry, true, true);
+                        }
+                    });
+
+                    break;
+                }
+
+                case "msg.createTable": {
+                    void onConnectionTreeCommand(command, data.dataModelEntry).then((result) => {
+                        if (result.success) {
+                            void this.refreshConnectionTreeEntryChildren(data.dataModelEntry, true);
+                        }
+                    });
+
+                    break;
+                }
+
+                case "msg.alterTable": {
+                    void onConnectionTreeCommand(command, data.dataModelEntry).then((result) => {
+                        if (result.renamed) {
+                            void this.refreshConnectionParentEntry(data, true);
+                        } else if (result.success) {
                             void this.refreshConnectionTreeEntryChildren(data.dataModelEntry, true, true);
                         }
                     });

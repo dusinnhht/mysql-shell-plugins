@@ -59,6 +59,7 @@ import { webSession } from "../../supplement/WebSession.js";
 import { convertErrorToString, getConnectionInfoFromDetails, sleep, uuid } from "../../utilities/helpers.js";
 import { convertSnakeToCamelCase, formatWithNumber, quoteObjectName } from "../../utilities/string-helpers.js";
 import { JdvHub } from "../jdv/JdvHub.js";
+import type { TableEditorDialog } from "./TableEditor/TableEditorDialog.js";
 import type { MrsHub } from "../mrs/MrsHub.js";
 import { getRouterPortForConnection } from "../mrs/mrs-helpers.js";
 import { MrsDbObjectType } from "../mrs/types.js";
@@ -132,7 +133,8 @@ export class SidebarCommandHandler {
     ]);
 
     public constructor(private connectionDataModel: ConnectionDataModel, private mrsHubRef: RefObject<MrsHub>,
-        private createLibraryDialogRef: RefObject<CreateLibraryDialog>, private jdvHubRef: RefObject<JdvHub>) { }
+        private createLibraryDialogRef: RefObject<CreateLibraryDialog>, private jdvHubRef: RefObject<JdvHub>,
+        private tableEditorRef: RefObject<TableEditorDialog>) { }
 
     /**
      * Handles a single connection tree command for the DB editor module. Only commands that are not handled by the
@@ -1166,6 +1168,31 @@ export class SidebarCommandHandler {
                         }
 
                         case "refreshMenuItem": {
+                            break;
+                        }
+
+                        case "msg.createTable": {
+                            if (entry.type === CdmEntityType.SchemaGroup) {
+                                const name = await this.tableEditorRef.current?.show(connection.backend,
+                                    entry.parent.caption);
+
+                                return { success: name !== undefined };
+                            }
+
+                            break;
+                        }
+
+                        case "msg.alterTable": {
+                            if (entry.type === CdmEntityType.Table) {
+                                const name = await this.tableEditorRef.current?.show(connection.backend, entry.schema,
+                                    entry.caption);
+
+                                return {
+                                    success: name !== undefined,
+                                    renamed: name !== undefined && name !== entry.caption,
+                                };
+                            }
+
                             break;
                         }
 

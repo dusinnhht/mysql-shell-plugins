@@ -1,0 +1,144 @@
+/*
+ * Copyright (c) 2026, Oracle and/or its affiliates.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License, version 2.0,
+ * as published by the Free Software Foundation.
+ *
+ * This program is designed to work with certain software (including
+ * but not limited to OpenSSL) that is licensed under separate terms, as
+ * designated in a particular file or component or in included license
+ * documentation.  The authors of MySQL hereby grant you an additional
+ * permission to link the program and your derivative works with the
+ * separately licensed software that they have either included with
+ * the program or referenced in the documentation.
+ *
+ * This program is distributed in the hope that it will be useful,  but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See
+ * the GNU General Public License, version 2.0, for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software Foundation, Inc.,
+ * 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
+ */
+
+.msg .tableEditor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(1000px, 80vw);
+    height: min(620px, 65vh);
+    white-space: normal;
+}
+
+.msg .tableEditor .header,
+.msg .tableEditor .details {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: max-content 1fr max-content 1fr;
+    gap: 6px 10px;
+    align-items: center;
+}
+
+.msg .tableEditor .input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+.msg .tableEditor .tabs {
+    flex: 0 0 auto;
+    display: flex;
+    border-bottom: 1px solid var(--input-border);
+}
+
+.msg .tableEditor .tabs button {
+    padding: 6px 14px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    cursor: pointer;
+}
+
+.msg .tableEditor .tabs button.selected {
+    border-bottom-color: var(--focusBorder);
+    font-weight: 600;
+}
+
+.msg .tableEditor .scrollArea {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--input-border);
+}
+
+.msg .tableEditor .indexArea {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    gap: 10px;
+}
+
+.msg .tableEditor table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.msg .tableEditor th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 4px 6px;
+    background-color: var(--window-background);
+    text-align: left;
+    font-weight: 600;
+}
+
+.msg .tableEditor td {
+    padding: 2px 4px;
+}
+
+.msg .tableEditor tr.selected td {
+    background-color: color-mix(in srgb, var(--focusBorder) 18%, transparent);
+}
+
+.msg .tableEditor td.check {
+    width: 28px;
+}
+
+.msg .tableEditor .columnList td.name,
+.msg .tableEditor .columnList td.type {
+    width: 25%;
+}
+
+.msg .tableEditor .indexList td.type {
+    width: 130px;
+}
+
+.msg .tableEditor td.length {
+    width: 70px;
+}
+
+.msg .tableEditor .buttons {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 6px;
+}
+
+.msg .tableEditor .sql {
+    padding: 8px;
+    font-family: var(--msg-monospace-font-family);
+    white-space: pre-wrap;
+    user-select: text;
+}
+
+.msg .tableEditor .messages {
+    flex: 0 0 auto;
+    max-height: 120px;
+    overflow: auto;
+    user-select: text;
+}
