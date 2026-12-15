@@ -2379,6 +2379,17 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
         );
     };
 
+    private toggleDesktopAutoCommit = (): void => {
+        void this.executeDesktopCommand("run.autoCommit");
+    };
+
+    private handleAutoCommitIndicatorKeyDown = (event: KeyboardEvent): void => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            this.toggleDesktopAutoCommit();
+        }
+    };
+
     private renderDesktopStatusArea = (
         connectionDetails?: IConnectionDetails,
         activeConnectionWorkspace?: IConnectionWorkspacePage,
@@ -2413,10 +2424,24 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
         const transactionStatusCaption = transactionOpen
             ? "TX OPEN"
             : autoCommit ? "AUTO-COMMIT ON" : "AUTO-COMMIT OFF";
-        const transactionStatusTooltip = transactionOpen
+        const canExecuteSQL = executionContext?.desktopRunState?.canExecute === true
+            && (executionContext.editorExecutionContext?.isSQLLike
+                ?? executionContext.desktopRunState.canExecuteSubparts);
+
+        // Enabling auto commit implicitly commits an open transaction. Require an explicit commit or rollback instead.
+        const canToggleAutoCommit = canExecuteSQL && !transactionOpen;
+
+        // Without auto commit any statement can implicitly start a transaction, which is not tracked as open.
+        const canEndTransaction = canExecuteSQL && (transactionOpen || !autoCommit);
+        let transactionStatusTooltip = transactionOpen
             ? `A transaction is open. Auto-commit is ${autoCommit ? "enabled" : "disabled"}.`
             : autoCommit ? "No transaction is open. Auto-commit is enabled."
-                : "No transaction is open. Auto-commit is disabled.";
+                : "Auto-commit is disabled.";
+        if (canToggleAutoCommit) {
+            transactionStatusTooltip += autoCommit
+                ? " Click to disable it."
+                : " Click to enable it, which also commits all pending changes.";
+        }
 
         return (
             <Container
@@ -2494,8 +2519,15 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
                                 id="desktopStatusTransactionIndicator"
                                 className={`desktopStatusIndicator ${transactionOpen || autoCommit
                                     ? "desktopStatusIndicatorActive"
-                                    : "desktopStatusIndicatorInactive"}`}
+                                    : "desktopStatusIndicatorInactive"}${canToggleAutoCommit ? " clickable" : ""}`}
                                 data-tooltip={transactionStatusTooltip}
+                                role="switch"
+                                aria-label="Auto-commit"
+                                aria-checked={autoCommit}
+                                aria-disabled={!canToggleAutoCommit}
+                                tabIndex={canToggleAutoCommit ? 0 : -1}
+                                onClick={canToggleAutoCommit ? this.toggleDesktopAutoCommit : undefined}
+                                onKeyDown={canToggleAutoCommit ? this.handleAutoCommitIndicatorKeyDown : undefined}
                             >
                                 {transactionStatusCaption}
                             </div>
@@ -2508,6 +2540,30 @@ export class DocumentModule extends Component<IDocumentModuleProperties, IDocume
                                     {connectionInfoBadge}
                                 </div>
                             }
+                            <Button
+                                id="desktopStatusCommitButton"
+                                className="desktopStatusButton"
+                                data-tooltip="Commit the current transaction"
+                                imageOnly
+                                disabled={!canEndTransaction}
+                                onClick={() => {
+                                    void this.getSelectedConnectionWorkspaceRef()?.editorCommit();
+                                }}
+                            >
+                                <Icon src={Assets.toolbar.commitIcon} data-tooltip="inherit" />
+                            </Button>
+                            <Button
+                                id="desktopStatusRollbackButton"
+                                className="desktopStatusButton"
+                                data-tooltip="Roll back the current transaction"
+                                imageOnly
+                                disabled={!canEndTransaction}
+                                onClick={() => {
+                                    void this.getSelectedConnectionWorkspaceRef()?.editorRollback();
+                                }}
+                            >
+                                <Icon src={Assets.toolbar.rollbackIcon} data-tooltip="inherit" />
+                            </Button>
                         </Container>
                     }
                 </Container>

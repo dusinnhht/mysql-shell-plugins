@@ -2286,6 +2286,107 @@ describe("Document module desktop commands", () => {
         expect(toolbar.props.toolbarItems.navigation[1]?.key).toBe("editorNotebookHistoryForwardButton");
     });
 
+    it("offers auto-commit, commit and rollback in the status area for the active connection", async () => {
+        Object.defineProperty(window, "electronHost", {
+            configurable: true,
+            value: {
+                postMessage: vi.fn(),
+            },
+        });
+
+        const moduleRef = createRef<TestDocumentModule>();
+        const { container, unmount } = render(<TestDocumentModule ref={moduleRef} />);
+
+        await nextRunLoop();
+
+        await act(async () => {
+            moduleRef.current!.setState({
+                connectionWorkspaces: [{
+                    dataModelEntry: {
+                        id: "page-1",
+                        caption: connectionDetails.caption,
+                        details: connectionDetails,
+                    },
+                    connection: {
+                        backend: {},
+                        details: connectionDetails,
+                        isOpen: true,
+                        currentSchema: "",
+                        state: createTreeState({ expandedOnce: true }),
+                    },
+                    suppressAbout: false,
+                }] as never,
+                selectedPage: "page-1",
+                selectedWorkspace: "connection:42",
+                loading: false,
+            });
+        });
+
+        const requisitionSpy = vi.spyOn(requisitions, "execute").mockResolvedValue(true);
+        const editorCommit = vi.fn().mockResolvedValue(true);
+        const editorRollback = vi.fn().mockResolvedValue(true);
+        const setRunState = async (state: { autoCommit: boolean; transactionOpen: boolean; canExecute?: boolean; }) => {
+            (moduleRef.current as any).currentConnectionWorkspaceRef.current = {
+                getActiveDesktopDocumentType: () => "script",
+                getDesktopRunState: () => {
+                    return { canExecute: true, canExecuteSubparts: true, canStop: false, stopOnErrors: true, ...state };
+                },
+                editorCommit,
+                editorRollback,
+            };
+            await act(async () => {
+                moduleRef.current!.forceUpdate();
+            });
+        };
+        const click = async (id: string) => {
+            await act(async () => {
+                fireEvent.click(container.querySelector(id)!);
+            });
+        };
+        const isDisabled = (id: string) => {
+            return container.querySelector(id)!.classList.contains("disabled");
+        };
+        const toggleCount = () => {
+            return requisitionSpy.mock.calls.filter(([request]) => {
+                return request === "editorToggleAutoCommit";
+            }).length;
+        };
+
+        // Auto commit on, nothing to commit. The indicator switches the mode.
+        await setRunState({ autoCommit: true, transactionOpen: false });
+        expect(isDisabled("#desktopStatusCommitButton")).toBe(true);
+        expect(isDisabled("#desktopStatusRollbackButton")).toBe(true);
+        await click("#desktopStatusTransactionIndicator");
+        expect(toggleCount()).toBe(1);
+
+        // Auto commit off, there might be pending changes even without an explicitly started transaction.
+        await setRunState({ autoCommit: false, transactionOpen: false });
+        expect(isDisabled("#desktopStatusCommitButton")).toBe(false);
+        await click("#desktopStatusCommitButton");
+        expect(editorCommit).toHaveBeenCalledTimes(1);
+        expect(editorRollback).not.toHaveBeenCalled();
+        await click("#desktopStatusRollbackButton");
+        expect(editorRollback).toHaveBeenCalledTimes(1);
+
+        // Switching auto commit on would silently commit an open transaction.
+        await setRunState({ autoCommit: false, transactionOpen: true });
+        await click("#desktopStatusTransactionIndicator");
+        expect(toggleCount()).toBe(1);
+        expect(isDisabled("#desktopStatusCommitButton")).toBe(false);
+
+        // An explicit transaction while auto commit is on.
+        await setRunState({ autoCommit: true, transactionOpen: true });
+        expect(isDisabled("#desktopStatusRollbackButton")).toBe(false);
+
+        // Nothing is possible while a statement is running.
+        await setRunState({ autoCommit: false, transactionOpen: true, canExecute: false });
+        expect(isDisabled("#desktopStatusCommitButton")).toBe(true);
+        expect(isDisabled("#desktopStatusRollbackButton")).toBe(true);
+
+        requisitionSpy.mockRestore();
+        unmount();
+    });
+
     it("renders the titlebar run split button and routes run actions through the existing handlers", async () => {
         Object.defineProperty(window, "electronHost", {
             configurable: true,

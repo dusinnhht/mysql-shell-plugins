@@ -652,6 +652,21 @@ body[theme=light] .msg .desktopStatusIndicatorActive {
     text-shadow: none;
 }
 
+.msg .desktopStatusIndicator.clickable {
+    cursor: pointer;
+}
+
+.msg .desktopStatusIndicator.clickable:hover {
+    filter: brightness(1.15);
+}
+
+.msg .desktopStatusButton.button.imageOnly {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 18px;
+    margin: 0;
+}
+
 .msg .desktopStatusConnectionInfoIndicator {
     width: auto;
 }

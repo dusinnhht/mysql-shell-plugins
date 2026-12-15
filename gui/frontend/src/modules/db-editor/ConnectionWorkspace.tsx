@@ -862,7 +862,7 @@ Use DB Notebooks to explore MySQL data with executable SQL, JavaScript, and Type
         return false;
     };
 
-    private editorCommit = async (): Promise<boolean> => {
+    public editorCommit = async (): Promise<boolean> => {
         const { connection } = this.props;
 
         if (!connection) {
@@ -882,17 +882,22 @@ Use DB Notebooks to explore MySQL data with executable SQL, JavaScript, and Type
         return true;
     };
 
-    private editorRollback = async (): Promise<boolean> => {
+    public editorRollback = async (): Promise<boolean> => {
         const { connection } = this.props;
 
         if (!connection) {
             return false;
         }
 
-        await connection.backend.execute("rollback");
-        await requisitions.execute("sqlTransactionChanged", { queryType: QueryType.RollbackWork });
+        try {
+            await connection.backend.execute("rollback");
+            await requisitions.execute("sqlTransactionChanged", { queryType: QueryType.RollbackWork });
 
-        void ui.showInformationMessage("Rollback successful.", {});
+            void ui.showInformationMessage("Rollback successful.", {});
+        } catch (reason) {
+            const message = convertErrorToString(reason);
+            await ui.showErrorMessage(`Error while rolling back changes: ${message}`, {});
+        }
 
         return true;
     };
